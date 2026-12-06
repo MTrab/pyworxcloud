@@ -66,6 +66,19 @@ await cloud.start("SERIAL")
 await cloud.disconnect()
 ```
 
+## Kress Fleet
+
+`pyworxcloud.kress_fleet.KressFleetAPI` uses the official Kress Connect API
+with a caller-supplied OAuth-authenticated request function. Use
+`get_mowers(user_id)` to discover the account's mowers and
+`execute_command(product_id, FleetCommand.START)` to send a command using
+the product item's UUID.
+
+The client submits commands through [Create a task](https://docs.connect.kress-robotik.com/2026-09-01/api/create-a-task/index.html)
+and waits for the [task outcome](https://docs.connect.kress-robotik.com/2026-09-01/api/get-task-info/index.html).
+On timeout, the command may still complete at Kress. Check the mower state
+before retrying.
+
 ## Testing
 
 Run tests locally with:
