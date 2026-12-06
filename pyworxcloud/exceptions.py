@@ -82,6 +82,10 @@ class ForbiddenError(Exception):
     """Represents an access forbidden error (403)."""
 
 
+class MowerListForbiddenError(ForbiddenError):
+    """The account was denied access to the Kress consumer mower list."""
+
+
 class NotFoundError(Exception):
     """Represents a not found error (404)."""
 

@@ -9,7 +9,7 @@ from typing import Any
 import aiohttp
 
 from .clouds import CloudType
-from .exceptions import TooManyRequestsError
+from .exceptions import ForbiddenError, MowerListForbiddenError, TooManyRequestsError
 from .utils.requests import AGET, APOST, HEADERS, create_async_session
 
 _LOGGER = logging.getLogger(__name__)
@@ -135,11 +135,16 @@ class LandroidCloudAPI:
         """Get mowers associated with the account."""
         await self.check_token()
 
-        mowers = await AGET(
-            f"https://{self.cloud.ENDPOINT}/api/v2/product-items?status=1",
-            HEADERS(self.access_token),
-            session=await self._ensure_session(),
-        )
+        try:
+            mowers = await AGET(
+                f"https://{self.cloud.ENDPOINT}/api/v2/product-items?status=1",
+                HEADERS(self.access_token),
+                session=await self._ensure_session(),
+            )
+        except ForbiddenError as err:
+            if self.cloud != CloudType.KRESS:
+                raise
+            raise MowerListForbiddenError() from err
         products = await self._get_products()
         product_map = {item["id"]: item for item in products}
 
