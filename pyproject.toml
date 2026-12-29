@@ -12,7 +12,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules"
 ]
 
-license = "MIT"
+license = "GPL-3.0-only"
 readme = "README.md"
 
 [tool.poetry.urls]
