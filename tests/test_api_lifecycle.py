@@ -7,6 +7,7 @@ import threading
 import warnings
 from datetime import datetime
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -16,6 +17,8 @@ from pyworxcloud.clouds import CloudType
 from pyworxcloud.events import LandroidEvent
 from pyworxcloud.exceptions import (
     AuthorizationError,
+    ForbiddenError,
+    MowerListForbiddenError,
     NoConnectionError,
     NoFirmwareAvailableError,
     NoFirmwareOtaError,
@@ -27,6 +30,34 @@ from pyworxcloud.helpers.logger import (
     redact_email_address,
 )
 from pyworxcloud.utils.schedule_codec import ScheduleEntry, ScheduleModel
+
+
+@pytest.mark.parametrize(
+    "cloud", [CloudType.KRESS, CloudType.WORX, CloudType.LANDXCAPE]
+)
+@pytest.mark.parametrize("stage", ["token", "mower_list", "products"])
+def test_get_mowers_distinguishes_mower_list_forbidden(monkeypatch, cloud, stage):
+    """Only a 403 from the mower list should be eligible for Fleet fallback."""
+    api = LandroidCloudAPI("user@example.com", "password", cloud)
+    forbidden = ForbiddenError()
+    api.check_token = AsyncMock(side_effect=forbidden if stage == "token" else None)
+    api._ensure_session = AsyncMock()
+    api._get_products = AsyncMock(
+        side_effect=forbidden if stage == "products" else None
+    )
+    get = AsyncMock(
+        return_value=[], side_effect=forbidden if stage == "mower_list" else None
+    )
+    monkeypatch.setattr("pyworxcloud.api.AGET", get)
+
+    with pytest.raises(ForbiddenError) as error:
+        asyncio.run(api.get_mowers())
+
+    if stage == "mower_list" and cloud == CloudType.KRESS:
+        assert isinstance(error.value, MowerListForbiddenError)
+        assert error.value.__cause__ is forbidden
+    else:
+        assert error.value is forbidden
 
 
 class DummyTimer:
